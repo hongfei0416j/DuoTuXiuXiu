@@ -122,7 +122,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string exportFormat = "PNG";
     [ObservableProperty] private string exportScaleMode = "1x";
     [ObservableProperty] private double jpegQuality = 92;
-    [ObservableProperty] private bool openFolderAfterExport = true;
+    [ObservableProperty] private bool openFolderAfterExport;
     [ObservableProperty] private string exportHint = string.Empty;
 
     [ObservableProperty] private string selectedMode = "拼图";
@@ -132,6 +132,7 @@ public partial class MainWindowViewModel : ObservableObject
     public string ImageCountText => $"{Images.Count} 张";
     public bool HasImages => Images.Count > 0;
     public bool HasSelection => SelectedImage is not null;
+    public int SelectedImageIndex => SelectedImage is null ? -1 : Images.IndexOf(SelectedImage);
     public bool HasBackgroundImage => BackgroundImage is not null;
     public bool IsJpeg => ExportFormat == "JPG";
     public double CanvasAspect => CanvasWidth / (double)Math.Max(1, CanvasHeight);
@@ -196,6 +197,7 @@ public partial class MainWindowViewModel : ObservableObject
         for (int i = 0; i < Images.Count; i++) Images[i].Order = i + 1;
         OnPropertyChanged(nameof(ImageCountText));
         OnPropertyChanged(nameof(HasImages));
+        OnPropertyChanged(nameof(SelectedImageIndex));
     }
 
     public async Task AddPathsAsync(IEnumerable<string> paths)
@@ -412,14 +414,23 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ReplaceSelectedAsync()
+    private Task ReplaceSelectedAsync() => ReplaceImageAtAsync(SelectedImage);
+
+    /// <summary>替换指定图片（预览右键直接更换入口）。保留该图的微调参数。</summary>
+    public Task ReplaceImageAtAsync(int index)
     {
-        if (StorageProvider is null || SelectedImage is null) return;
+        if (index < 0 || index >= Images.Count) return Task.CompletedTask;
+        return ReplaceImageAtAsync(Images[index]);
+    }
+
+    private async Task ReplaceImageAtAsync(ImageItemViewModel? target)
+    {
+        if (StorageProvider is null || target is null) return;
         try
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "替换当前图片",
+                Title = "更换图片",
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
@@ -433,7 +444,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (string.IsNullOrEmpty(path)) return;
 
             var bitmap = await ImageLoader.LoadAsync(path);
-            int index = Images.IndexOf(SelectedImage);
+            int index = Images.IndexOf(target);
             if (index < 0) return;
 
             var old = Images[index];
@@ -449,11 +460,11 @@ public partial class MainWindowViewModel : ObservableObject
             SelectedImage = item;
             Renumber();
             RefreshScene();
-            StatusText = "已替换当前图片";
+            StatusText = $"已更换第 {index + 1} 张图片";
         }
         catch (Exception ex)
         {
-            StatusText = "替换失败：" + ex.Message;
+            StatusText = "更换失败：" + ex.Message;
         }
     }
 
@@ -478,6 +489,94 @@ public partial class MainWindowViewModel : ObservableObject
         Images.Move(from, to);
         Renumber();
         RefreshScene();
+    }
+
+    [RelayCommand]
+    private void MovePrevious() => MoveSelectionBy(-1);
+
+    [RelayCommand]
+    private void MoveNext() => MoveSelectionBy(1);
+
+    [RelayCommand]
+    private void MoveFirst()
+    {
+        if (SelectedImage is null) return;
+        MoveImageTo(Images.IndexOf(SelectedImage), 0);
+    }
+
+    [RelayCommand]
+    private void MoveLast()
+    {
+        if (SelectedImage is null) return;
+        MoveImageTo(Images.IndexOf(SelectedImage), Images.Count - 1);
+    }
+
+    private void MoveSelectionBy(int delta)
+    {
+        if (SelectedImage is null) return;
+        int from = Images.IndexOf(SelectedImage);
+        MoveImageTo(from, from + delta);
+    }
+
+    private void MoveImageTo(int from, int to)
+    {
+        if (from < 0 || to < 0 || from >= Images.Count || to >= Images.Count || from == to) return;
+        MoveImage(from, to);
+        StatusText = $"图片顺序：第 {from + 1} 张 → 第 {to + 1} 张（共 {Images.Count} 张）";
+    }
+
+    /// <summary>预览拖动写回：按“图片完全盖住格子”的上限夹取，合并两次属性变更，只重建一次场景。</summary>
+    public void SetImageOffset(int index, double offsetX, double offsetY)
+    {
+        if (index < 0 || index >= Images.Count) return;
+
+        var item = Images[index];
+        var (maxX, maxY) = GetOffsetLimits(index, item);
+        double x = Math.Clamp(offsetX, -maxX, maxX);
+        double y = Math.Clamp(offsetY, -maxY, maxY);
+        if (Math.Abs(item.OffsetX - x) < 0.0005 && Math.Abs(item.OffsetY - y) < 0.0005) return;
+
+        _suspendScene = true;
+        item.OffsetX = x;
+        item.OffsetY = y;
+        _suspendScene = false;
+        RefreshScene();
+    }
+
+    /// <summary>计算指定图片不露边（完全盖住其格子）的最大偏移幅度，与渲染逻辑一致。</summary>
+    private (double MaxX, double MaxY) GetOffsetLimits(int index, ImageItemViewModel item)
+    {
+        var scene = Scene;
+        if (scene is null || index >= scene.Images.Count)
+            return (CollageImage.MaxOffset, CollageImage.MaxOffset);
+
+        double height = scene.AspectRatio > 0 ? scene.BaseWidth / scene.AspectRatio : scene.BaseWidth;
+        var cells = LayoutEngine.Build(scene.Spec, scene.Images.Count,
+            new Size(scene.BaseWidth, height), scene.Gap, scene.Padding, scene.CornerRadius);
+        if (index >= cells.Count)
+            return (CollageImage.MaxOffset, CollageImage.MaxOffset);
+
+        return CollageRenderer.GetCoverLimits(item.Bitmap, item.Zoom, cells[index].Bounds, scene.FillMode);
+    }
+
+    /// <summary>预览里把一张图拖到另一张上松手：互换两个槽位的图片，被拖动的图片保持选中。</summary>
+    public void SwapImages(int fromIndex, int toIndex)
+    {
+        if (fromIndex == toIndex) return;
+        if (fromIndex < 0 || toIndex < 0 || fromIndex >= Images.Count || toIndex >= Images.Count) return;
+
+        (Images[fromIndex], Images[toIndex]) = (Images[toIndex], Images[fromIndex]);
+        Renumber();
+        SelectedImage = Images[toIndex];
+        RefreshScene();
+        StatusText = $"已交换第 {fromIndex + 1} 张与第 {toIndex + 1} 张图片";
+    }
+
+    /// <summary>点选预览中的图片，同步右侧「单张微调」。</summary>
+    public void SelectImageAt(int index)
+    {
+        if (index < 0 || index >= Images.Count) return;
+        SelectedImage = Images[index];
     }
 
     // ===================== 张数 / 版式 =====================

@@ -7,6 +7,9 @@ namespace DuoTuXiuXiu.Models;
 /// </summary>
 public sealed record CollageImage(Bitmap? Bitmap, double Zoom, double OffsetX, double OffsetY)
 {
+    /// <summary>单张图片相对格子宽 / 高的最大偏移量，预览拖动与滑块共用。</summary>
+    public const double MaxOffset = 1.5;
+
     public static readonly CollageImage Placeholder = new(null, 1, 0, 0);
 
     public bool IsPlaceholder => Bitmap is null;

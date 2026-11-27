@@ -52,6 +52,31 @@ public static class CollageRenderer
         }
     }
 
+    /// <summary>
+    /// 计算图片在指定格子内还能平移的最大幅度（相对格子宽 / 高），
+    /// 保证任一侧到达格子边缘就停止，不会拖出留白。
+    /// 图片恰好铺满格子时幅度为 0；裁切模式下幅度为超出部分的一半。
+    /// </summary>
+    public static (double MaxX, double MaxY) GetCoverLimits(Bitmap? bitmap, double zoom, Rect cell, CellFillMode fillMode)
+    {
+        if (bitmap is null || cell.Width <= 1 || cell.Height <= 1) return (0, 0);
+
+        double iw = bitmap.PixelSize.Width;
+        double ih = bitmap.PixelSize.Height;
+        if (iw <= 0 || ih <= 0) return (0, 0);
+
+        double scale = fillMode == CellFillMode.Crop
+            ? Math.Max(cell.Width / iw, cell.Height / ih)
+            : Math.Min(cell.Width / iw, cell.Height / ih);
+        scale *= Math.Clamp(zoom, 0.2, 6);
+
+        double w = iw * scale;
+        double h = ih * scale;
+        double maxX = Math.Max(0, (w - cell.Width) / 2) / cell.Width;
+        double maxY = Math.Max(0, (h - cell.Height) / 2) / cell.Height;
+        return (maxX, maxY);
+    }
+
     private static void DrawPhoto(DrawingContext context, CollageImage image, Rect cell, CellFillMode fillMode)
     {
         var bitmap = image.Bitmap;

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using DuoTuXiuXiu.Controls;
 using DuoTuXiuXiu.ViewModels;
 
 namespace DuoTuXiuXiu.Views;
@@ -22,6 +23,29 @@ public partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+
+        PreviewControl.ImageSelected += (_, index) =>
+        {
+            if (DataContext is MainWindowViewModel vm) vm.SelectImageAt(index);
+        };
+        PreviewControl.ImageOffsetChanged += (_, args) =>
+        {
+            if (DataContext is MainWindowViewModel vm)
+                vm.SetImageOffset(args.Index, args.OffsetX, args.OffsetY);
+        };
+        PreviewControl.ImageSwapRequested += (_, args) =>
+        {
+            if (DataContext is MainWindowViewModel vm)
+                vm.SwapImages(args.FromIndex, args.ToIndex);
+        };
+        PreviewControl.ImageRightClicked += async (_, index) =>
+        {
+            if (DataContext is MainWindowViewModel vm)
+            {
+                vm.SelectImageAt(index);
+                await vm.ReplaceImageAtAsync(index);
+            }
+        };
     }
 
     // ============ 窗口拖拽 / 按钮 ============
@@ -88,6 +112,9 @@ public partial class MainWindow : Window
         _dragItem = image;
         _pressPoint = e.GetPosition(FilmStrip);
         _dragging = false;
+
+        // 捕获指针，鼠标移出底片条后仍能继续拖动排序。
+        e.Pointer.Capture(FilmStrip);
     }
 
     private void FilmStrip_PointerMoved(object? sender, PointerEventArgs e)
@@ -121,7 +148,11 @@ public partial class MainWindow : Window
         vm.MoveImage(from, to);
     }
 
-    private void FilmStrip_PointerReleased(object? sender, PointerReleasedEventArgs e) => ResetFilmDrag();
+    private void FilmStrip_PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        ResetFilmDrag();
+        if (ReferenceEquals(e.Pointer.Captured, FilmStrip)) e.Pointer.Capture(null);
+    }
 
     private void FilmStrip_PointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => ResetFilmDrag();
 

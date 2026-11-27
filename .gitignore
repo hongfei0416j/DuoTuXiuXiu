@@ -45,3 +45,6 @@ desktop.ini
 *.tmp
 *.bak
 exports/
+
+# WorkBuddy agent workspace data
+.workbuddy/

@@ -40,10 +40,12 @@
 - 格子填充方式：填充裁切（Crop）或完整适应（Fit）。
 
 ### 编辑与导出
-- 拖拽调整图片顺序、单张替换、删除、清空。
+- **直接在预览上操作**：点击图片选中，按住可向上下左右拖动调整单张位置（偏移 ±1.5 个格子宽/高），选中图会高亮描边；在图片上**单击右键即可更换该张图片**（自动选中并打开文件选择器，保留原有缩放与偏移）。
+- 图片排序：底片条可直接拖拽排序，也可用「最前 / 前移 / 后移 / 最后」按钮精确调整选中图片的顺序。
+- 单张替换、删除、清空。
 - 预览区支持缩放、旋转、水平翻转、填充画布查看。
 - 导出 PNG / JPG；分辨率支持 1x / 2x / 3x 或自定义像素宽度；JPG 可调质量。
-- 导出后可自动打开所在文件夹。
+- 导出后**默认不打开**所在文件夹（需要时在导出区勾选「导出后打开所在文件夹」）。
 
 ---
 
@@ -74,6 +76,8 @@ dotnet run --project E:\KABUWORK\多图秀秀\src\PhotoCollage\DuoTuXiuXiu.cspro
 多图秀秀/
 ├─ DuoTuXiuXiu.sln
 ├─ .gitignore
+├─ tools/IconGenerator/               纯 C# 图标生成器（无第三方依赖）
+│  └─ Program.cs                      生成 app.png 与多尺寸 ICO
 └─ src/PhotoCollage/
    ├─ Program.cs / App.axaml(.cs)      入口与全局异常兜底
    ├─ Models/                          纯数据模型
@@ -136,7 +140,7 @@ Add("自定义版式", "说明文字", "asymmetric", new TileBuilder()
 ## 已知限制
 
 - 预览区的缩放 / 旋转 / 翻转 / 填充画布目前**只影响预览**，不写入导出结果。
-- 单张图片暂未开放独立的偏移 / 缩放微调，填充裁切默认居中。
+- 预览区的选中描边只用于指示当前图片，不会写入导出结果。
 - 图片导入上限 100 张。
 - 工程目录仍为 `src/PhotoCollage`（历史原因），与解决方案名 `DuoTuXiuXiu` 不一致，不影响编译与运行。
 
@@ -149,3 +153,18 @@ Add("自定义版式", "说明文字", "asymmetric", new TileBuilder()
 | Avalonia | MIT |
 | CommunityToolkit.Mvvm | MIT |
 | SkiaSharp | MIT |
+
+---
+
+## 重新生成图标
+
+软件图标由纯 C# 工具生成（不依赖 GDI+ 或第三方库，改颜色/布局直接编辑 `Program.cs` 顶部的 `tiles` 与渐变色值）：
+
+```bat
+dotnet run --project tools\IconGenerator\IconGenerator.csproj -- src\PhotoCollage\Assets
+```
+
+输出：
+
+- `src\PhotoCollage\Assets\app.png`：256×256，标题栏图标。
+- `src\PhotoCollage\Assets\app.ico`：16/24/32/48/64/128/256 七种尺寸，窗口与任务栏图标。
