@@ -3,43 +3,43 @@
 
   <FontFamily x:Key="AppFont">Microsoft YaHei UI</FontFamily>
 
-  <!-- Brand / accent -->
+  <!-- Brand / accent · 珊瑚粉（参考美图秀秀） -->
   <Color x:Key="AccentColor">#FF6B81</Color>
   <Color x:Key="AccentDeepColor">#F2556F</Color>
-  <Color x:Key="AccentSoftColor">#FFEDF1</Color>
+  <Color x:Key="AccentSoftColor">#FFE9EE</Color>
   <SolidColorBrush x:Key="Accent" Color="#FF6B81" />
   <SolidColorBrush x:Key="AccentDeep" Color="#F2556F" />
-  <SolidColorBrush x:Key="AccentSoft" Color="#FFEDF1" />
-  <SolidColorBrush x:Key="AccentBorder" Color="#FFC2CD" />
+  <SolidColorBrush x:Key="AccentSoft" Color="#FFE9EE" />
+  <SolidColorBrush x:Key="AccentBorder" Color="#FFC2CE" />
   <SolidColorBrush x:Key="AccentText" Color="#E84C67" />
 
   <LinearGradientBrush x:Key="AccentGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-    <GradientStop Offset="0" Color="#FF9A6C" />
-    <GradientStop Offset="1" Color="#FF5C8A" />
+    <GradientStop Offset="0" Color="#FF8FA0" />
+    <GradientStop Offset="1" Color="#FF5C7C" />
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="AccentGradientHover" StartPoint="0%,0%" EndPoint="100%,100%">
-    <GradientStop Offset="0" Color="#FFAA80" />
-    <GradientStop Offset="1" Color="#FF6D97" />
+    <GradientStop Offset="0" Color="#FFA0AE" />
+    <GradientStop Offset="1" Color="#FF708A" />
   </LinearGradientBrush>
 
-  <!-- Surfaces -->
-  <SolidColorBrush x:Key="BgApp" Color="#F2F3F6" />
+  <!-- Surfaces · 白净柔和（参考美图秀秀） -->
+  <SolidColorBrush x:Key="BgApp" Color="#FAFBFC" />
   <SolidColorBrush x:Key="BgPanel" Color="#FFFFFF" />
   <SolidColorBrush x:Key="BgTitleBar" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="BgCanvas" Color="#ECEEF3" />
-  <SolidColorBrush x:Key="BgSubtle" Color="#F7F8FA" />
-  <SolidColorBrush x:Key="BgHover" Color="#F1F2F6" />
-  <SolidColorBrush x:Key="BgSunken" Color="#F5F6F9" />
+  <SolidColorBrush x:Key="BgCanvas" Color="#F6F7F9" />
+  <SolidColorBrush x:Key="BgSubtle" Color="#F6F7F9" />
+  <SolidColorBrush x:Key="BgHover" Color="#F1F2F5" />
+  <SolidColorBrush x:Key="BgSunken" Color="#EFF0F3" />
 
   <!-- Lines -->
-  <SolidColorBrush x:Key="Stroke" Color="#E6E8EF" />
-  <SolidColorBrush x:Key="StrokeStrong" Color="#D7DAE3" />
-  <SolidColorBrush x:Key="StrokeSoft" Color="#EFF1F5" />
+  <SolidColorBrush x:Key="Stroke" Color="#ECEEF1" />
+  <SolidColorBrush x:Key="StrokeStrong" Color="#D9DDE3" />
+  <SolidColorBrush x:Key="StrokeSoft" Color="#F1F2F5" />
 
   <!-- Text -->
-  <SolidColorBrush x:Key="TextPrimary" Color="#20242E" />
-  <SolidColorBrush x:Key="TextSecondary" Color="#5E6573" />
-  <SolidColorBrush x:Key="TextMuted" Color="#9AA1AE" />
+  <SolidColorBrush x:Key="TextPrimary" Color="#2A2830" />
+  <SolidColorBrush x:Key="TextSecondary" Color="#645F6B" />
+  <SolidColorBrush x:Key="TextMuted" Color="#9E97A3" />
   <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF" />
 
   <!-- Status -->

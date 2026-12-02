@@ -50,31 +50,29 @@
     <Border Grid.Row="0"
             Background="{DynamicResource BgTitleBar}"
             BorderBrush="{DynamicResource Stroke}"
-            BorderThickness="0,0,0,1">
+            BorderThickness="0,0,0,1"
+            PointerPressed="TitleBar_PointerPressed">
       <Grid Name="TitleBar"
             ColumnDefinitions="Auto,*,Auto"
             Height="46"
-            PointerPressed="TitleBar_PointerPressed">
+            Background="Transparent">
 
         <StackPanel Orientation="Horizontal" Spacing="9" Margin="16,0,0,0" VerticalAlignment="Center">
           <Image Source="avares://DuoTuXiuXiu/Assets/app.png" Width="26" Height="26"
                  Stretch="UniformToFill" />
           <TextBlock Text="多图秀秀" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
-          <Border Width="1" Height="16" Background="{DynamicResource Stroke}" Margin="3,0" />
-          <ComboBox Width="88" MinHeight="28" Height="28"
-                    ItemsSource="{Binding ModeOptions}"
-                    SelectedItem="{Binding SelectedMode, Mode=TwoWay}"
-                    VerticalAlignment="Center" />
         </StackPanel>
 
         <TextBlock Grid.Column="1" Text="{Binding StatusText}" Classes="muted"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" MaxWidth="540" Margin="16,0" />
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
-                    Margin="0,0,12,0" VerticalAlignment="Center">
-          <Button Classes="primary" Content="保存" MinHeight="30" Padding="20,6"
-                  Command="{Binding ExportCommand}" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
+                    Margin="0,0,16,0" VerticalAlignment="Center">
+          <Button Classes="primary" Content="保存" MinHeight="30" Padding="24,6"
+                  Foreground="White" HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center" Command="{Binding ExportCommand}" />
+          <Border Width="1" Height="18" Background="{DynamicResource Stroke}" Margin="4,0" />
           <Button Classes="bar" Content="—" Click="OnMinimizeClick" ToolTip.Tip="最小化" />
           <Button Classes="bar" Content="▢" Click="OnMaximizeClick" ToolTip.Tip="最大化 / 还原" />
           <Button Classes="bar close" Content="✕" Click="OnCloseClick" ToolTip.Tip="关闭" />
@@ -82,14 +80,45 @@
       </Grid>
     </Border>
 
-    <!-- ============ 三段式主体 ============ -->
-    <Grid Grid.Row="1" ColumnDefinitions="262,*,304" Margin="14,12,14,14">
+    <!-- ============ 四栏主体 ============ -->
+    <Grid Grid.Row="1" ColumnDefinitions="62,262,*,304" Margin="6,10,14,14">
+
+      <!-- 最左：功能导航窄栏 -->
+      <Border Grid.Column="0" Background="{DynamicResource BgPanel}" Margin="0,0,8,0"
+              CornerRadius="14" Padding="0,12">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Border Grid.Row="0" Width="36" Height="36" CornerRadius="18"
+                  Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <TextBlock Text="⌂" FontSize="18" Foreground="{DynamicResource AccentDeep}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Row="1" Spacing="6" Margin="0,20,0,0" HorizontalAlignment="Center">
+            <RadioButton Classes="navIcon" GroupName="NavMode" Content="▦" FontSize="19"
+                         ToolTip.Tip="网格拼图" IsChecked="{Binding SelectedMode, Converter={StaticResource Eq}, ConverterParameter=拼图, Mode=TwoWay}" />
+            <RadioButton Classes="navIcon" GroupName="NavMode" Content="▤" FontSize="18"
+                         ToolTip.Tip="海报" IsChecked="{Binding SelectedMode, Converter={StaticResource Eq}, ConverterParameter=海报, Mode=TwoWay}" />
+            <RadioButton Classes="navIcon" GroupName="NavMode" Content="▥" FontSize="18"
+                         ToolTip.Tip="拼接长图" IsChecked="{Binding SelectedMode, Converter={StaticResource Eq}, ConverterParameter=长图, Mode=TwoWay}" />
+            <Button Classes="navIcon" Content="◇" FontSize="18"
+                    ToolTip.Tip="随机切换布局" Command="{Binding RandomizeLayoutCommand}" />
+          </StackPanel>
+
+          <Button Grid.Row="2" Classes="navIcon" Content="＋" FontSize="20" VerticalAlignment="Bottom"
+                  ToolTip.Tip="添加图片" Command="{Binding ImportFilesCommand}" />
+        </Grid>
+      </Border>
 
       <!-- 左栏 -->
-      <Border Grid.Column="0" Classes="panel" Padding="12" Margin="0,0,12,0">
-        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+      <Border Grid.Column="1" Classes="panel" Padding="12" Margin="0,0,10,0">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
-          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,2,10">
+          <ComboBox Grid.Row="0" Width="82" MinHeight="30" Height="30" Margin="2,0,2,10"
+                    HorizontalAlignment="Left"
+                    ItemsSource="{Binding ModeOptions}"
+                    SelectedItem="{Binding SelectedMode, Mode=TwoWay}" />
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,0,2,10">
             <StackPanel>
               <TextBlock Text="拼图版式" Classes="h2" />
               <TextBlock Text="{Binding LayoutInfoText}" Classes="muted" Margin="0,3,0,0" />
@@ -99,7 +128,7 @@
             </Border>
           </Grid>
 
-          <StackPanel Grid.Row="1" Spacing="8">
+          <StackPanel Grid.Row="2" Spacing="8">
             <TextBlock Text="张数" Classes="caption" />
 
             <WrapPanel>
@@ -137,14 +166,14 @@
             </Border>
           </StackPanel>
 
-          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,4">
+          <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,4">
             <RadioButton Classes="tab" GroupName="LayoutCategory" Content="自定义"
                          IsChecked="{Binding LayoutCategory, Converter={StaticResource Eq}, ConverterParameter=custom, Mode=TwoWay}" />
             <RadioButton Classes="tab" GroupName="LayoutCategory" Content="异形"
                          IsChecked="{Binding LayoutCategory, Converter={StaticResource Eq}, ConverterParameter=asymmetric, Mode=TwoWay}" />
           </StackPanel>
 
-          <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding LayoutGroups}" Margin="0,6,0,0" HorizontalAlignment="Stretch">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -196,13 +225,13 @@
             </ItemsControl>
           </ScrollViewer>
 
-          <Button Grid.Row="4" Classes="tiny" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+          <Button Grid.Row="5" Classes="tiny" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                   Content="⇄ 随机切换布局" Command="{Binding RandomizeLayoutCommand}" />
         </Grid>
       </Border>
 
       <!-- 中间画布 -->
-      <Grid Grid.Column="1" RowDefinitions="*,Auto">
+      <Grid Grid.Column="2" RowDefinitions="*,Auto">
 
         <Border Grid.Row="0" Classes="canvasHost" ClipToBounds="True">
           <Grid>
@@ -214,11 +243,26 @@
                                      ViewFill="{Binding FillCanvas}"
                                      SelectedIndex="{Binding SelectedImageIndex}" />
 
+            <!-- 启动空状态：没有图片时给出明确引导 -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding !HasImages}" IsHitTestVisible="False" Spacing="8">
+              <Border Width="60" Height="60" CornerRadius="18" Background="#FFFFFF"
+                      BorderBrush="{DynamicResource AccentSoft}" BorderThickness="2"
+                      HorizontalAlignment="Center">
+                <TextBlock Text="＋" FontSize="34" Foreground="{DynamicResource Accent}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0" />
+              </Border>
+              <TextBlock Text="拖入图片开始拼图" FontSize="16" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
+              <TextBlock Text="也可以点击顶部「导入图片」选择文件" Classes="muted"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+
             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0"
                     Background="#E6FFFFFF" CornerRadius="8" Padding="8,4"
                     BorderBrush="{DynamicResource StrokeSoft}" BorderThickness="1"
                     IsHitTestVisible="False">
-              <TextBlock Text="提示：点击选中 · 拖动微调（到边缘自动停）· 拖到另一张上交换位置 · 右键更换图片" Classes="tiny" />
+              <TextBlock Text="提示：点击选中 · 右上角 × 删除 · 拖动分隔线整行联动调整 · 拖入图片换图 · 滚轮缩放" Classes="tiny" />
             </Border>
 
             <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
@@ -302,7 +346,7 @@
       </Grid>
 
       <!-- 右栏：画布设置 -->
-      <Border Grid.Column="2" Classes="panel" Margin="12,0,0,0">
+      <Border Grid.Column="3" Classes="panel" Margin="10,0,0,0">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="14" Spacing="12">
 
@@ -551,5 +595,32 @@
         </ScrollViewer>
       </Border>
     </Grid>
+
+    <!-- ============ 无系统边框时的四边 / 四角缩放热区 ============ -->
+    <!-- 注意：Border 必须显式给 Background，Avalonia 才会对空白区域做命中测试。 -->
+    <Border Name="ResizeNorth" Grid.Row="0" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+            Background="Transparent" Cursor="SizeNorthSouth" Tag="North"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeSouth" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+            Background="Transparent" Cursor="SizeNorthSouth" Tag="South"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeWest" Grid.RowSpan="2" Width="6" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+            Background="Transparent" Cursor="SizeWestEast" Tag="West"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeEast" Grid.RowSpan="2" Width="6" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+            Background="Transparent" Cursor="SizeWestEast" Tag="East"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeNorthWest" Grid.Row="0" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top"
+            Background="Transparent" Cursor="TopLeftCorner" Tag="NorthWest"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeNorthEast" Grid.Row="0" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"
+            Background="Transparent" Cursor="TopRightCorner" Tag="NorthEast"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeSouthWest" Grid.Row="1" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+            Background="Transparent" Cursor="BottomLeftCorner" Tag="SouthWest"
+            PointerPressed="ResizeHandle_PointerPressed" />
+    <Border Name="ResizeSouthEast" Grid.Row="1" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Background="Transparent" Cursor="BottomRightCorner" Tag="SouthEast"
+            PointerPressed="ResizeHandle_PointerPressed" />
   </Grid>
 </Window>

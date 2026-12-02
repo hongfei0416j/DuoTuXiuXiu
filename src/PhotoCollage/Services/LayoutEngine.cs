@@ -17,6 +17,19 @@ public static class LayoutEngine
         var cells = new List<LayoutCell>();
         if (count <= 0 || size.Width <= 0 || size.Height <= 0) return cells;
 
+        // 用户在预览里拖动分隔线调整过大小：直接按归一化矩形铺排，跳过版式算法。
+        if (spec.CustomRects is { Count: > 0 } rects && rects.Count >= count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var n = rects[i];
+                var r = new Rect(n.X * size.Width, n.Y * size.Height,
+                    n.Width * size.Width, n.Height * size.Height);
+                AddCell(cells, i, r, cornerRadius);
+            }
+            return cells;
+        }
+
         double minSide = Math.Min(size.Width, size.Height);
         double pad = Math.Clamp(padding, 0, minSide / 2.5);
         double g = Math.Clamp(gap, 0, minSide / 6);

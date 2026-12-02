@@ -73,7 +73,10 @@ public partial class MainWindowViewModel : ObservableObject
             new("莫兰迪", Color.Parse("#D8D5CC"))
         };
 
-        LoadSampleImages();
+        // 启动时不加载示例图，留出空画布直接导入 / 拖入自己的图片。
+        RefreshLayoutGroups();
+        RefreshScene();
+        StatusText = "拖入图片或点击「导入图片」开始";
     }
 
     public IStorageProvider? StorageProvider { get; set; }
@@ -395,9 +398,16 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (SelectedImage is null) return;
         int index = Images.IndexOf(SelectedImage);
-        if (index < 0) return;
+        if (index >= 0) RemoveImageAt(index);
+    }
 
-        Unsubscribe(SelectedImage);
+    /// <summary>删除指定序号的图片（预览右上角 X 按钮使用）。</summary>
+    public void RemoveImageAt(int index)
+    {
+        if (index < 0 || index >= Images.Count) return;
+        var image = Images[index];
+
+        Unsubscribe(image);
         Images.RemoveAt(index);
         Renumber();
         SelectedImage = Images.Count > 0 ? Images[Math.Min(index, Images.Count - 1)] : null;
@@ -559,6 +569,63 @@ public partial class MainWindowViewModel : ObservableObject
         return CollageRenderer.GetCoverLimits(item.Bitmap, item.Zoom, cells[index].Bounds, scene.FillMode);
     }
 
+    /// <summary>把外部图片文件替换到指定格子（拖文件到预览某格时调用）。</summary>
+    public async Task ReplaceImageFromFileAsync(int targetCell, string path)
+    {
+        if (targetCell < 0 || targetCell >= Images.Count) return;
+        try
+        {
+            var bitmap = await ImageLoader.LoadAsync(path);
+            var old = Images[targetCell];
+            Unsubscribe(old);
+            var item = new ImageItemViewModel(bitmap, path, Path.GetFileName(path))
+            {
+                Zoom = old.Zoom,
+                OffsetX = old.OffsetX,
+                OffsetY = old.OffsetY
+            };
+            Images[targetCell] = item;
+            Subscribe(item);
+            SelectedImage = item;
+            Renumber();
+            RefreshScene();
+            StatusText = $"已替换第 {targetCell + 1} 张图片";
+        }
+        catch (Exception ex)
+        {
+            StatusText = "替换失败：" + ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// 从底片条拖一张图到预览的某个格子：用被拖的图替换该格子的图。
+    /// 与「交换」不同，这里是把源图复制进目标槽位（源图仍留在原位），
+    /// 更接近美图秀秀拼图「拖进来换掉这张」的操作。
+    /// </summary>
+    public void ReplaceImageAtCell(int sourceIndex, int targetCell)
+    {
+        if (sourceIndex < 0 || sourceIndex >= Images.Count) return;
+        if (targetCell < 0 || targetCell >= Images.Count) return;
+        if (sourceIndex == targetCell) return;
+
+        var source = Images[sourceIndex];
+        var old = Images[targetCell];
+
+        Unsubscribe(old);
+        var item = new ImageItemViewModel(source.Bitmap, source.FilePath, source.DisplayName)
+        {
+            Zoom = source.Zoom,
+            OffsetX = source.OffsetX,
+            OffsetY = source.OffsetY
+        };
+        Images[targetCell] = item;
+        Subscribe(item);
+        SelectedImage = item;
+        Renumber();
+        RefreshScene();
+        StatusText = $"已用第 {sourceIndex + 1} 张替换第 {targetCell + 1} 张";
+    }
+
     /// <summary>预览里把一张图拖到另一张上松手：互换两个槽位的图片，被拖动的图片保持选中。</summary>
     public void SwapImages(int fromIndex, int toIndex)
     {
@@ -584,6 +651,8 @@ public partial class MainWindowViewModel : ObservableObject
     partial void OnSelectedCountChanged(int value)
     {
         if (_updatingCount) return;
+
+        ClearCustomRects();
 
         int clamped = Math.Clamp(value, MinCount, MaxCount);
         if (clamped != value)
@@ -632,6 +701,22 @@ public partial class MainWindowViewModel : ObservableObject
         StatusText = value == "asymmetric" ? "已切换到异形版式" : "已切换到自定义版式";
     }
 
+    /// <summary>预览里拖动分隔线调整格子大小后写回版式，使预览、导出、缩略图一致。</summary>
+    public void ApplyCustomCellRects(IReadOnlyList<Rect> rects)
+    {
+        _currentSpec = _currentSpec with { CustomRects = rects.ToList() };
+        IsAutoLayout = false;
+        RefreshScene();
+        StatusText = "已调整格子大小";
+    }
+
+    /// <summary>清除用户手动调整的格子尺寸，回到版式算法。</summary>
+    private void ClearCustomRects()
+    {
+        if (_currentSpec.CustomRects is null) return;
+        _currentSpec = _currentSpec with { CustomRects = null };
+    }
+
     private void ApplyAutoLayoutCore()
     {
         _selectedPresetId = LayoutPresets.UniformAuto.Id;
@@ -641,6 +726,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void ApplyPreset(LayoutPreset preset)
     {
+        ClearCustomRects();
         _selectedPresetId = preset.Id;
         _currentSpec = preset.Spec;
         IsAutoLayout = false;
@@ -754,16 +840,11 @@ public partial class MainWindowViewModel : ObservableObject
     {
         LayoutGroups.Clear();
 
-        // 当前张数优先，下面顺延展示后续张数，方便直接浏览 / 切换。
-        var counts = new List<int> { SelectedCount };
-        for (int offset = 1; offset <= 3; offset++)
-        {
-            if (SelectedCount + offset <= MaxCount) counts.Add(SelectedCount + offset);
-        }
-        for (int offset = 1; offset <= 2; offset++)
-        {
-            if (SelectedCount - offset >= MinCount) counts.Add(SelectedCount - offset);
-        }
+        // 分组按张数从小到大排列（常规顺序），再滚动到当前张数附近。
+        // 只展示当前张数前后 2 档，避免一次生成 2~100 全部版式拖慢启动。
+        int from = Math.Max(MinCount, SelectedCount - 2);
+        int to = Math.Min(MaxCount, SelectedCount + 2);
+        var counts = Enumerable.Range(from, to - from + 1).ToList();
 
         foreach (int count in counts)
         {

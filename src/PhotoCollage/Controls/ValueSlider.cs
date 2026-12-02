@@ -20,7 +20,7 @@ public class ValueSlider : Control
     public static readonly StyledProperty<double> ValueProperty =
         AvaloniaProperty.Register<ValueSlider, double>(nameof(Value), 0, defaultBindingMode: BindingMode.TwoWay);
 
-    private static readonly IBrush TrackBrush = new SolidColorBrush(Color.Parse("#E4E7EE"));
+    private static readonly IBrush TrackBrush = new SolidColorBrush(Color.Parse("#F0E3E8"));
     private static readonly IBrush ThumbFill = new SolidColorBrush(Colors.White);
     private static readonly IBrush ThumbRing = new SolidColorBrush(Color.Parse("#FF6B81"));
     private static readonly IBrush ThumbHalo = new SolidColorBrush(Color.FromArgb(38, 255, 107, 129));
@@ -30,8 +30,8 @@ public class ValueSlider : Control
         EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#FF9A6C"), 0),
-            new GradientStop(Color.Parse("#FF5C8A"), 1)
+            new GradientStop(Color.Parse("#FF8FA0"), 0),
+            new GradientStop(Color.Parse("#FF5C7C"), 1)
         }
     };
 
